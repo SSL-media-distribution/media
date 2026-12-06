@@ -11,8 +11,50 @@
   "t2": "#fef08a",
   "t3": "#713f12"
  },
- "groups": {},
- "names": {},
+ "groups": {
+  "A": [
+   "ARG",
+   "DEN",
+   "GBR",
+   "SUI"
+  ],
+  "B": [
+   "AUS",
+   "CAN",
+   "NED",
+   "POR"
+  ],
+  "C": [
+   "BRA",
+   "ESP",
+   "FRA",
+   "ITA"
+  ],
+  "D": [
+   "GER",
+   "LTU",
+   "MAS",
+   "USA"
+  ]
+ },
+ "names": {
+  "ARG": "Argentina",
+  "AUS": "Australia",
+  "BRA": "Brazil",
+  "CAN": "Canada",
+  "DEN": "Denmark",
+  "ESP": "Spain",
+  "FRA": "France",
+  "GBR": "Great Britain",
+  "GER": "Germany",
+  "ITA": "Italy",
+  "LTU": "Lithuania",
+  "MAS": "Malaysia",
+  "NED": "Netherlands",
+  "POR": "Portugal",
+  "SUI": "Switzerland",
+  "USA": "United States"
+ },
  "folders": [
   {
    "id": "14qNkybuvFXQvnZWoBY3_ocMfmgYTiXDb",
