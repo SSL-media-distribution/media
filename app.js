@@ -7,6 +7,9 @@ function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 function fmtDate(d){if(!d)return'';const t=new Date(d+':00Z');return t.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}
 let mode='team',grp=null,fold=null;
 const PG=window.PAGE;
+const ROUNDS=[['1-32','1/32'],['1-16','1/16'],['1-8','1/8'],['1-4','1/4'],['1-2','1/2',1],['final','Final',1]];
+function drawNav(){const cur=PG.replace(/^media-/,'');$('#nav').innerHTML=ROUNDS.map(([k,l,soon])=>`<a href="../${k}/" class="${k===cur?'on':soon?'soon':''}">${l}${soon&&k!==cur?' · soon':''}</a>`).join('')}
+drawNav();
 const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length;
 
 const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tf_vid',v)}return v}catch(e){return 'anon'}})();
@@ -75,8 +78,9 @@ function render(){
   for(const fo of CFG.folders){const fs=hits.filter(h=>h.c===fo.label);if(fs.length)html+=section(fo,fs,own,mode!=='folder')}
   $('#out').innerHTML=html;
 }
-function applyHead(c){$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';if(c.sub)$('#subt').textContent=c.sub;if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));if(c.showNav&&c.nav)$('#nav').innerHTML=c.nav.map(n=>`<a href="?p=${n.p}" class="${n.p===PGID?'on':''}">${esc(n.label)}</a>`).join('')}
+function applyHead(c){$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';if(c.sub)$('#subt').textContent=c.sub;if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));drawNav()}
 function folderFallback(c){CFG=c;applyHead(c);document.body.classList.add('ready');document.querySelector('.panel').style.display='none';
+  if(c.soon){$('#out').innerHTML=`<div class="empty soonbox"><b>${esc(c.soon)}</b><br>Video, graphics and athlete portraits will appear on this page once the round starts.</div>`;$('#foot').textContent='';track('view',{key:'soon'});return}
   $('#out').innerHTML='<p class="sum"><b>Folders</b> <span class="hint">— the file list is temporarily unavailable, open the folders directly in Google Drive</span></p><div class="fchips" style="margin-top:10px">'+c.folders.map(f=>`<a class="fchip" style="text-decoration:none" target="_blank" rel="noopener" data-fid="${esc(f.id)}" href="https://drive.google.com/drive/folders/${encodeURIComponent(f.id)}"><b>${esc(f.label)}</b><small>${esc(f.orig)} · open in Google Drive ↗</small></a>`).join('')+'</div>';
   $('#foot').textContent='Basic view · live file list temporarily unavailable';
   track('view',{key:'fallback'});$('#out').addEventListener('click',e=>{const a=e.target.closest('a.fchip');if(a)track('folder',{key:'fallback',cat:a.querySelector('b').textContent,fid:a.dataset.fid})})}
@@ -96,7 +100,7 @@ fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return 
   CFG=c;DATA=d;$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';
   if(c.sub)$('#subt').textContent=c.sub;
   if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));
-  if(c.showNav&&c.nav)$('#nav').innerHTML=c.nav.map(n=>`<a href="?p=${n.p}" class="${n.p===PGID?'on':''}">${esc(n.label)}</a>`).join('');
+  drawNav();
   if(c.tabs){const t=$('#tabs');c.tabs.forEach(m=>{const b=t.querySelector('[data-m="'+m+'"]');if(b)t.appendChild(b)})}
   if(c.defaultMode)mode=c.defaultMode;
   document.body.classList.add('ready');

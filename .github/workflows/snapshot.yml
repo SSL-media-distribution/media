@@ -16,13 +16,14 @@ jobs:
       - name: Download file lists from Apps Script
         run: |
           set -e
-          URL=$(python3 -c "import json,glob;print(json.load(open(sorted(glob.glob('pages/*.json'))[0]))['dataUrl'])")
+          URL=$(python3 -c "import json,glob;print(next(d['dataUrl'] for d in (json.load(open(f)) for f in sorted(glob.glob('pages/*.json'))) if d.get('dataUrl')))")
           mkdir -p data
           for f in pages/*.json; do
             p=$(basename "$f" .json)
+            python3 -c "import json,sys;sys.exit(0 if json.load(open('$f')).get('dataUrl') else 1)" || { echo "$p: no live list yet, skipped"; continue; }
             out="data/$p.b64"
             if curl -fsSL --max-time 120 "$URL?p=$p" -o /tmp/$p.json \
-               && python3 -c "import json,sys;d=json.load(open('/tmp/$p.json'));sys.exit(0 if isinstance(d.get('files'),list) else 1)"; then
+               && python3 -c "import json,sys;d=json.load(open('/tmp/$p.json'));sys.exit(0 if isinstance(d.get('files'),list) and d.get('page') in (None,'$p') else 1)"; then
               gzip -9 -n -c /tmp/$p.json | base64 -w0 > "$out"
               echo "$p: ok"
             else

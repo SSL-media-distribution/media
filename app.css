@@ -45,3 +45,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 @media (max-width:700px){.gchips,.fchips{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:20px}.hero{padding:16px 18px}.grps{grid-template-columns:repeat(2,minmax(0,1fr))}.row{padding:8px 12px}.ch{padding:10px 12px}}
 
 .card.closed .ch.tg .cnt::after{content:" · click to open";color:#9ca3af}
+.nav a.soon{background:transparent;border:1px dashed rgba(255,255,255,.55);color:rgba(255,255,255,.8);padding:4px 11px}
+.nav a.soon:hover{background:rgba(255,255,255,.15)}
+.soonbox{line-height:1.7}
