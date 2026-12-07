@@ -7,9 +7,10 @@ function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 function fmtDate(d){if(!d)return'';const t=new Date(d+':00Z');return t.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}
 let mode='team',grp=null,fold=null;
 const PG=window.PAGE;
-const ROUNDS=[['1-32','1/32'],['1-16','1/16'],['1-8','1/8'],['1-4','1/4'],['1-2','1/2',1],['final','Final',1]];
+const RND=fetch('/teams/rounds.json?'+Date.now()).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{try{localStorage.setItem('tf_rounds',JSON.stringify(d))}catch(e){}return d}).catch(()=>{try{return JSON.parse(localStorage.getItem('tf_rounds'))}catch(e){return null}});
+let ROUNDS=[];
 function drawNav(){const cur=PG.replace(/^media-/,'');$('#nav').innerHTML=ROUNDS.map(([k,l,soon])=>`<a href="../${k}/" class="${k===cur?'on':soon?'soon':''}">${l}${soon&&k!==cur?' · soon':''}</a>`).join('')}
-drawNav();
+RND.then(R=>{if(R&&R.rounds){ROUNDS=Object.entries(R.rounds).map(([k,x])=>[k,x.label,x.status==='soon']);drawNav()}});
 const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length;
 
 const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tf_vid',v)}return v}catch(e){return 'anon'}})();
@@ -91,8 +92,9 @@ function drawPortraits(){const el=$('#por'),pid=CFG.portraits;if(!pid){el.innerH
   if(gs.length)body=gs.map(([g,ts])=>`<div class="pg"><div class="gt" style="color:var(--g${g}3)">&#9679; GROUP ${g}</div><div class="prow">${ts.slice().sort().map(t=>tile(t,g)).join('')}</div></div>`).join('');
   else{const ks=Object.keys(pf).sort();body=ks.length?`<div class="prow" style="margin-top:8px">${ks.map(t=>tile(t)).join('')}</div>`:'<div class="empty" style="padding:18px 0">Team folders will appear here once they are added.</div>'}
   el.innerHTML=`<section class="card"><div class="ch" style="background:#f2effa;border-left-color:#b4a7d6"><div><h2>Athlete Portraits</h2><span class="cnt">Photo portraits of athletes${gs.length?', grouped A–D':''}</span></div><a class="pop" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(pid)}">Open folder</a></div><div class="pbody">${body}</div></section>`}
+function withRounds(c,R){const r=R&&R.rounds&&R.rounds[PG.replace(/^(media|teams)-/,'')];if(r){if(r.theme)c.theme=r.theme;c.groups=r.groups||{};if(r.status==='soon'&&r.soon)c.soon=r.soon}c.groups=c.groups||{};c.names=Object.assign({},R&&R.names,c.names);return c}
 let SRC='live';
-fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return r.json()}).then(c=>{
+fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return r.json()}).then(c=>RND.then(R=>withRounds(c,R))).then(c=>{
   const live=c.dataUrl?fetch(c.dataUrl+'?p='+PG).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{if(!d||!Array.isArray(d.files)||(d.page&&d.page!==PG))throw 'bad';try{localStorage.setItem('tf_cache_'+PGID,JSON.stringify(d))}catch(e){}return d}):Promise.reject('no live url');
   return live.catch(()=>{SRC='saved';let d=null;try{d=JSON.parse(localStorage.getItem('tf_cache_'+PGID))}catch(e){}if(d&&Array.isArray(d.files)&&!(d.page&&d.page!==PG))return d;SRC='static';return fetch('../data/'+PG+'.b64?'+Date.now()).then(r=>r.text()).then(t=>new Response(new Blob([Uint8Array.from(atob(t.trim()),ch=>ch.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(d=>{if(!d||!Array.isArray(d.files)||(d.page&&d.page!==PG))throw 'bad';return d}).catch(()=>null)}).then(d=>[c,d]);
 }).then(([c,d])=>{
