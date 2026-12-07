@@ -45,5 +45,58 @@
   "group",
   "team",
   "folder"
- ]
+ ],
+ "_legacy": "theme/groups/names/soon below are ONLY for browsers still running the old cached app.js (until 14 Dec 2026). The pages read them from /teams/rounds.json. Delete these keys after 14 Dec.",
+ "theme": {
+  "h1": "#0b1f3a",
+  "acc": "#1d5fa8",
+  "h3": "#3b82f6",
+  "t1": "#eff6ff",
+  "t2": "#bfdbfe",
+  "t3": "#1e3a8a"
+ },
+ "groups": {
+  "A": [
+   "ANT",
+   "COL",
+   "POR",
+   "UKR"
+  ],
+  "B": [
+   "GRE",
+   "KOR",
+   "LTU",
+   "TAH"
+  ],
+  "C": [
+   "CUB",
+   "EST",
+   "MAS",
+   "SEY"
+  ],
+  "D": [
+   "MYA",
+   "OMA",
+   "SGP",
+   "URU"
+  ]
+ },
+ "names": {
+  "ANT": "Antigua and Barbuda",
+  "COL": "Colombia",
+  "CUB": "Cuba",
+  "EST": "Estonia",
+  "GRE": "Greece",
+  "KOR": "South Korea",
+  "LTU": "Lithuania",
+  "MAS": "Malaysia",
+  "MYA": "Myanmar",
+  "OMA": "Oman",
+  "POR": "Portugal",
+  "SEY": "Seychelles",
+  "SGP": "Singapore",
+  "TAH": "Tahiti",
+  "UKR": "Ukraine",
+  "URU": "Uruguay"
+ }
 }

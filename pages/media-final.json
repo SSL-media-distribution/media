@@ -8,5 +8,17 @@
   "group",
   "team",
   "folder"
- ]
+ ],
+ "_legacy": "theme/groups/names/soon below are ONLY for browsers still running the old cached app.js (until 14 Dec 2026). The pages read them from /teams/rounds.json. Delete these keys after 14 Dec.",
+ "theme": {
+  "h1": "#2e1065",
+  "acc": "#7e22ce",
+  "h3": "#c084fc",
+  "t1": "#faf5ff",
+  "t2": "#e9d5ff",
+  "t3": "#581c87"
+ },
+ "groups": {},
+ "names": {},
+ "soon": "Final and Petit Final · 13 December 2026"
 }

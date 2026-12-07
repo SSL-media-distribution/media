@@ -8,5 +8,17 @@
   "group",
   "team",
   "folder"
- ]
+ ],
+ "_legacy": "theme/groups/names/soon below are ONLY for browsers still running the old cached app.js (until 14 Dec 2026). The pages read them from /teams/rounds.json. Delete these keys after 14 Dec.",
+ "theme": {
+  "h1": "#450a0a",
+  "acc": "#b91c1c",
+  "h3": "#f87171",
+  "t1": "#fef2f2",
+  "t2": "#fecaca",
+  "t3": "#7f1d1d"
+ },
+ "groups": {},
+ "names": {},
+ "soon": "Semi-finals · 12 December 2026"
 }
