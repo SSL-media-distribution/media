@@ -14,7 +14,9 @@ RND.then(R=>{if(R&&R.rounds){ROUNDS=Object.entries(R.rounds).map(([k,x])=>[k,x.l
 const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length;
 
 const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tf_vid',v)}return v}catch(e){return 'anon'}})();
-function track(ev,o){try{if(!CFG||!CFG.dataUrl)return;const b=JSON.stringify(Object.assign({ev,v:VID,mode,pg:PGID},o||{}));if(!(navigator.sendBeacon&&navigator.sendBeacon(CFG.dataUrl,new Blob([b],{type:'text/plain'}))))fetch(CFG.dataUrl,{method:'POST',body:b,mode:'no-cors',keepalive:true})}catch(e){}}
+// No stats from dev.sailors.media or a local dev server (they would mix with real clicks in the stats sheet).
+const NOSTATS=/^(dev\.|localhost$|127\.)/.test(location.hostname);
+function track(ev,o){try{if(NOSTATS||!CFG||!CFG.dataUrl)return;const b=JSON.stringify(Object.assign({ev,v:VID,mode,pg:PGID},o||{}));if(!(navigator.sendBeacon&&navigator.sendBeacon(CFG.dataUrl,new Blob([b],{type:'text/plain'}))))fetch(CFG.dataUrl,{method:'POST',body:b,mode:'no-cors',keepalive:true})}catch(e){}}
 function curKey(){return mode==='team'?team:mode==='group'?(grp?'Group '+grp:''):(fold!==null?CFG.folders[fold].label:'')}
 function tagFor(f){
   if(f.t.length)return f.t.map(t=>`<span class="tag" style="background:var(--g${T2G[t]}1);color:var(--g${T2G[t]}3)">${t}</span>`).join(' ');
