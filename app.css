@@ -48,3 +48,15 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 .nav a.soon{background:transparent;border:1px dashed rgba(255,255,255,.55);color:rgba(255,255,255,.8);padding:4px 11px}
 .nav a.soon:hover{background:rgba(255,255,255,.15)}
 .soonbox{line-height:1.7}
+
+/* File rows: name is the link; actions on the right, copy link always left of download / open folder */
+.row a.fn{color:inherit;text-decoration:none}.row a.fn:hover{text-decoration:underline}
+.acts{display:flex;gap:5px;flex:none;padding-left:8px;border-left:1px solid var(--line);text-transform:none;letter-spacing:0}
+.fa,.fs{width:28px;height:28px;border-radius:50%;border:1px solid var(--t2);background:var(--t1);color:var(--acc);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;text-decoration:none;font:inherit}
+.fa:hover,.fs:hover,.fa:focus-visible,.fs:focus-visible{background:var(--acc);border-color:var(--acc);color:#fff}
+.fa svg,.fs svg{width:15px;height:15px}
+.chr{display:flex;align-items:center;gap:10px}.ch .acts{border-left:0}
+.sub{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;padding-bottom:4px}
+.dsub summary .acts{margin-left:2px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:#111827;color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}

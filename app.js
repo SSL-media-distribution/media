@@ -18,6 +18,19 @@ const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().
 const NOSTATS=/^(dev\.|localhost$|127\.)/.test(location.hostname);
 function track(ev,o){try{if(NOSTATS||!CFG||!CFG.dataUrl)return;const b=JSON.stringify(Object.assign({ev,v:VID,mode,pg:PGID},o||{}));if(!(navigator.sendBeacon&&navigator.sendBeacon(CFG.dataUrl,new Blob([b],{type:'text/plain'}))))fetch(CFG.dataUrl,{method:'POST',body:b,mode:'no-cors',keepalive:true})}catch(e){}}
 function curKey(){return mode==='team'?team:mode==='group'?(grp?'Group '+grp:''):(fold!==null?CFG.folders[fold].label:'')}
+// Drive links and inline icons (inline SVG, so they never depend on an icon font)
+const VIEW=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
+const DL=id=>'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download';
+const FOLDER=id=>'https://drive.google.com/drive/folders/'+encodeURIComponent(id);
+const SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const SV={dl:SVG('M12 4v11M7 10l5 5 5-5M5 20h14'),ln:SVG('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),fo:SVG('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z')};
+const fdata=f=>`data-fid="${esc(f.id)}" data-fn="${esc(f.n)}" data-fc="${esc(f.c)}"`;
+// Actions, always in this order: copy link on the left, download / open folder on the right
+function acts(f){return `<span class="acts"><button type="button" class="fs" ${fdata(f)} title="Copy link" aria-label="Copy link to ${esc(f.n)}">${SV.ln}</button><a class="fa" ${fdata(f)} href="${DL(f.id)}" target="_blank" rel="noopener" title="Download" aria-label="Download ${esc(f.n)}">${SV.dl}</a></span>`}
+function facts(id,name,cat){if(!id)return '';const d=`data-fid="${esc(id)}" data-fn="${esc(name)}" data-fc="${esc(cat)}" data-url="${FOLDER(id)}" data-k="folder"`;
+  return `<span class="acts"><button type="button" class="fs" ${d} title="Copy folder link" aria-label="Copy link to folder ${esc(name)}">${SV.ln}</button><a class="fa" ${d} href="${FOLDER(id)}" target="_blank" rel="noopener" title="Open folder in Google Drive" aria-label="Open folder ${esc(name)} in Google Drive">${SV.fo}</a></span>`}
+// Folder a set of files sits in (most common p; files moved from several folders -> the most common one)
+function pidOf(items){const n={};items.forEach(f=>{if(f.p)n[f.p]=(n[f.p]||0)+1});return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||''}
 function tagFor(f){
   if(f.t.length)return f.t.map(t=>`<span class="tag" style="background:var(--g${T2G[t]}1);color:var(--g${T2G[t]}3)">${t}</span>`).join(' ');
   if(f.g.length)return f.g.map(g=>`<span class="tag" style="background:var(--g${g}1);color:var(--g${g}3)">Group ${g}</span>`).join(' ');
@@ -44,15 +57,15 @@ function go(){const k=mode==='team'?team:mode==='group'&&grp?'group-'+grp:mode==
 function section(fo,fs,tagFn,shut){
   fs.sort((a,b)=>b.d.localeCompare(a.d)||a.n.localeCompare(b.n));
   const subs=[...new Set(fs.map(f=>f.s||''))].sort().reverse();
-  let html=`<section class="card${shut?' closed':''}" data-l="${esc(fo.label)}"><div class="ch tg" title="Click to show / hide"><h2>${esc(fo.label)} <span class="o">(${esc(fo.orig)})</span></h2><span class="cnt">${fs.length} files</span></div><div class="cb">`;
+  let html=`<section class="card${shut?' closed':''}" data-l="${esc(fo.label)}"><div class="ch tg" title="Click to show / hide"><h2>${esc(fo.label)} <span class="o">(${esc(fo.orig)})</span></h2><span class="chr"><span class="cnt">${fs.length} files</span>${facts(fo.id,fo.label,fo.label)}</span></div><div class="cb">`;
   const fold=mode==='folder';
   for(const s of subs){
     const items=fs.filter(x=>(x.s||'')===s);
     const rows=items.map(f=>{const [ic,lab]=ICON(f.m);
-      return `<a class="row" data-fid="${esc(f.id)}" data-fn="${esc(f.n)}" data-fc="${esc(f.c)}" href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" rel="noopener"><span class="ic ${ic}">${lab}</span><span class="fn">${esc(f.n)}<small>${fmtDate(f.d)}</small></span><span>${tagFn(f)}</span></a>`}).join('');
-    const name=esc(s.replace(/_/g,' ')||'Main folder');
-    if(fold)html+=`<details class="dsub"${subs.length===1?" open":""}><summary><span class="fo">&#128193;</span>${name}<span class="cnt">${items.length} files</span></summary>${rows}</details>`;
-    else{if(subs.length>1||s)html+=`<div class="sub">${name}</div>`;html+=rows}
+      return `<div class="row"><span class="ic ${ic}">${lab}</span><a class="fn" ${fdata(f)} href="${VIEW(f.id)}" target="_blank" rel="noopener">${esc(f.n)}<small>${fmtDate(f.d)}</small></a><span>${tagFn(f)}</span>${acts(f)}</div>`}).join('');
+    const name=esc(s.replace(/_/g,' ')||'Main folder'),fa=facts(s?pidOf(items):fo.id,s?s.split('/').pop().replace(/_/g,' '):fo.label,fo.label);
+    if(fold)html+=`<details class="dsub"${subs.length===1?" open":""}><summary><span class="fo">&#128193;</span>${name}<span class="cnt">${items.length} files</span>${fa}</summary>${rows}</details>`;
+    else{if(subs.length>1||s)html+=`<div class="sub"><span>${name}</span>${fa}</div>`;html+=rows}
   }
   return html+'</div></section>';
 }
@@ -81,6 +94,24 @@ function render(){
   for(const fo of CFG.folders){const fs=hits.filter(h=>h.c===fo.label);if(fs.length)html+=section(fo,fs,own,mode!=='folder')}
   $('#out').innerHTML=html;
 }
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1600)}
+function shareLink(b){
+  const fol=b.dataset.k==='folder',url=fol?b.dataset.url:VIEW(b.dataset.fid),n=b.dataset.fn;
+  track('share',{key:curKey(),file:fol?'[folder] '+n:n,cat:b.dataset.fc,fid:b.dataset.fid});
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:n,url}).catch(()=>{});return}
+  const old=()=>{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();if(ok)toast('Link copied');else prompt('Copy this link:',url)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(()=>toast('Link copied'),old);else old();
+}
+// one listener for file links, downloads, copy-link and open-folder buttons
+document.addEventListener('click',e=>{
+  if(!CFG)return;
+  const inSum=!!e.target.closest('summary .acts'); // icons in a folder row must not open / close it
+  const fs=e.target.closest('button.fs');if(fs){if(inSum)e.preventDefault();shareLink(fs);return}
+  const fa=e.target.closest('a.fa');if(fa){
+    if(fa.dataset.k==='folder')track('folder',{key:curKey(),cat:fa.dataset.fc,fid:fa.dataset.fid});else track('download',{key:curKey(),file:fa.dataset.fn,cat:fa.dataset.fc,fid:fa.dataset.fid});
+    if(inSum){e.preventDefault();window.open(fa.href,'_blank','noopener')}return}
+  const fn=e.target.closest('a.fn');if(fn){track('file',{key:curKey(),file:fn.dataset.fn,cat:fn.dataset.fc,fid:fn.dataset.fid})}
+});
 function applyHead(c){$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';if(c.sub)$('#subt').textContent=c.sub;if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));drawNav()}
 function folderFallback(c){CFG=c;applyHead(c);document.body.classList.add('ready');document.querySelector('.panel').style.display='none';
   if(c.soon){$('#out').innerHTML=`<div class="empty soonbox"><b>${esc(c.soon)}</b><br>Video, graphics and athlete portraits will appear on this page once the round starts.</div>`;$('#foot').textContent='';track('view',{key:'soon'});return}
@@ -121,7 +152,6 @@ fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return 
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;go()});
   drawPicker();render();
   track('view',{key:location.hash.slice(1)||'home'});
-  $('#out').addEventListener('click',e=>{const a=e.target.closest('a.row');if(a)track('file',{key:curKey(),file:a.dataset.fn,cat:a.dataset.fc,fid:a.dataset.fid})});
-  $('#out').addEventListener('click',e=>{const t=e.target.closest('.ch.tg');if(!t)return;const sc=t.parentElement,l=sc.dataset.l;sc.classList.toggle('closed');try{localStorage.removeItem('tf_closed_'+PGID)}catch(e){}});
+  $('#out').addEventListener('click',e=>{const t=!e.target.closest('.acts')&&e.target.closest('.ch.tg');if(!t)return;const sc=t.parentElement,l=sc.dataset.l;sc.classList.toggle('closed');try{localStorage.removeItem('tf_closed_'+PGID)}catch(e){}});
   ['#optGroup','#optGen'].forEach(s=>$(s).onchange=render);$('#q').oninput=render;
 }).catch(e=>{document.body.classList.add('ready');$('#out').innerHTML='<div class="empty">Could not load the file list.</div>';console.error(e)});
