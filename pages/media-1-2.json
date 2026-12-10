@@ -1,8 +1,50 @@
 {
  "page": "media-1-2",
+ "dataUrl": "https://script.google.com/macros/s/AKfycbz8vxZEOrh0LgZvn-rfFDQxXb1NZRUleMhZlLAEhfvzB1-UUfWUClSH8b_6JVP3pdeX/exec",
  "title": "Media · Gold Cup 1/2",
  "sub": "Official SSL Gold Cup video, graphics and athlete portraits. Browse by team, by group or by folder.",
- "folders": [],
+ "folders": [
+  {
+   "id": "1axXZf8Dp3Cvdk7SVeSMoSotuSodrQxHt",
+   "label": "Interviews",
+   "orig": "01.ITVs"
+  },
+  {
+   "id": "1rRjfrVbdfrhZ29NXIYq6Ox4xoFQwYIqM",
+   "label": "Highlights",
+   "orig": "02.HighLights"
+  },
+  {
+   "id": "1rJ7tjqMWRduXBkE76HuBxYzTcHXkJq0O",
+   "label": "Rough Cuts",
+   "orig": "03.RoughCuts + 04.Selects"
+  },
+  {
+   "id": "1P0XiIssX_YiXUyTYdmQZkzn0KjhxRuT3",
+   "label": "News Package",
+   "orig": "05.VNR"
+  },
+  {
+   "id": "1piwGHn-ppy54phkGPzu117zD4891p3fA",
+   "label": "Results & Graphics",
+   "orig": "09.Results and graphics"
+  },
+  {
+   "id": "19AOBBqPExOxLI5DJzHqSVi7_QyiymrYx",
+   "label": "Social Media Clips",
+   "orig": "06.Socials"
+  },
+  {
+   "id": "1_KDD8gAmkvwLwtWOCMtOOiDuM7CbsZph",
+   "label": "Anthems",
+   "orig": "04_Anthems_Rio"
+  },
+  {
+   "id": "1brq9vKO3nOQrr9ghOEuOOt8trDKrNGyS",
+   "label": "Athlete Portraits",
+   "orig": "0.Athletes"
+  }
+ ],
  "defaultMode": "group",
  "tabs": [
   "group",
