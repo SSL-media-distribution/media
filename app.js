@@ -27,7 +27,7 @@ const RND=fetch('/teams/rounds.json?'+Date.now()).then(r=>{if(!r.ok)throw r.stat
 let ROUNDS=[];
 function drawNav(){const cur=PG.replace(/^media-/,'');$('#nav').innerHTML=ROUNDS.map(([k,l,soon])=>`<a href="../${k}/" class="${k===cur?'on':soon?'soon':''}">${l}${soon&&k!==cur?' · soon':''}</a>`).join('')}
 RND.then(R=>{if(R&&R.rounds){ROUNDS=Object.entries(R.rounds).map(([k,x])=>[k,x.label,x.status==='soon']);drawNav()}});
-const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length,GL=g=>(CFG&&CFG.glabels&&CFG.glabels[g])||'Group '+g;
+const ROUND_ONLY=['Anthems','Athlete Portraits'],PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length,GL=g=>(CFG&&CFG.glabels&&CFG.glabels[g])||'Group '+g;
 
 const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tf_vid',v)}return v}catch(e){return 'anon'}})();
 // No stats from dev.sailors.media or a local dev server (they would mix with real clicks in the stats sheet).
@@ -147,7 +147,9 @@ fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return 
   const live=c.dataUrl?fetch(c.dataUrl+'?p='+PG).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{if(!d||!Array.isArray(d.files)||(d.page&&d.page!==PG))throw 'bad';try{localStorage.setItem('tf_cache_'+PGID,JSON.stringify(d))}catch(e){}return d}):Promise.reject('no live url');
   return live.catch(()=>{SRC='saved';let d=null;try{d=JSON.parse(localStorage.getItem('tf_cache_'+PGID))}catch(e){}if(d&&Array.isArray(d.files)&&!(d.page&&d.page!==PG))return d;SRC='static';return fetch('../data/'+PG+'.b64?'+Date.now()).then(r=>r.text()).then(t=>new Response(new Blob([Uint8Array.from(atob(t.trim()),ch=>ch.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(d=>{if(!d||!Array.isArray(d.files)||(d.page&&d.page!==PG))throw 'bad';return d}).catch(()=>null)}).then(d=>[c,d]);
 }).then(([c,d])=>{
+  if(!Object.keys(c.groups||{}).length){c.soon=c.soon||'Line-ups for this round will be published soon';folderFallback(c);return} // no teams yet: only the date notice
   if(!d){folderFallback(c);return}
+  {const RT=new Set(Object.values(c.groups).flat());d.files=d.files.filter(f=>!ROUND_ONLY.includes(f.c)||(f.t||[]).some(t=>RT.has(t)))} // anthems and portraits: only teams of this round
   CFG=c;DATA=d;$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';
   if(c.sub)$('#subt').textContent=c.sub;
   if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));
