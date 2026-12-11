@@ -13,9 +13,12 @@ fetch('/teams/changelog.json?'+Date.now()).then(r=>{if(!r.ok)throw r.status;retu
   const li=n=>`<li>${(n.area||[]).map(a=>`<span class="clt">${esc(a)}</span>`).join('')}${esc(n.text)}</li>`;
   const un=L.unreleased||[];
   $('#cl').innerHTML=`<div class="clw"><h3>Changelog <span class="cld">· visible on dev only</span></h3>`+
+    `<div class="clr"><p><b>Browser data on this device</b> · ${localStorage.length} items (saved file lists, last selection, sign-up). Clearing makes the page behave like a first visit.</p><button type="button" id="clrb">Reset browser data</button></div>`+
     (un.length?`<h3>On dev, not in production <span class="clu">unreleased</span></h3><ul>${un.map(li).join('')}</ul>`:'')+
     (L.releases||[]).map(r=>`<h3>v${esc(r.version)} <span class="cld">· ${esc(r.date||'')}</span></h3><ul>${(r.notes||[]).map(li).join('')}</ul>`).join('')+'</div>';
   v.innerHTML=`<button type="button" class="vb dev" aria-expanded="false" aria-controls="cl">v${esc(L.version)} <span class="vd">dev</span> <span class="va">▴</span></button>`;
+  // dev only: clear everything this site saved in the browser (localStorage, sessionStorage; the sm_dev cookie and the password login stay), reload without #selection
+  $('#clrb').onclick=e=>{const n=localStorage.length;try{localStorage.clear();sessionStorage.clear()}catch(x){}e.target.disabled=true;e.target.previousElementSibling.innerHTML=`<b>Cleared ${n} items.</b> Reloading the page…`;setTimeout(()=>{location.href=location.pathname},800)};
   const b=v.querySelector('button');b.onclick=()=>{const c=$('#cl'),open=c.hidden;c.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open)c.scrollIntoView({block:'nearest',behavior:'smooth'})};
 }).catch(()=>{});
 let mode='team',grp=null,fold=null;
@@ -24,13 +27,13 @@ const RND=fetch('/teams/rounds.json?'+Date.now()).then(r=>{if(!r.ok)throw r.stat
 let ROUNDS=[];
 function drawNav(){const cur=PG.replace(/^media-/,'');$('#nav').innerHTML=ROUNDS.map(([k,l,soon])=>`<a href="../${k}/" class="${k===cur?'on':soon?'soon':''}">${l}${soon&&k!==cur?' · soon':''}</a>`).join('')}
 RND.then(R=>{if(R&&R.rounds){ROUNDS=Object.entries(R.rounds).map(([k,x])=>[k,x.label,x.status==='soon']);drawNav()}});
-const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length;
+const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length,GL=g=>(CFG&&CFG.glabels&&CFG.glabels[g])||'Group '+g;
 
 const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tf_vid',v)}return v}catch(e){return 'anon'}})();
 // No stats from dev.sailors.media or a local dev server (they would mix with real clicks in the stats sheet).
 const NOSTATS=/^(dev\.|localhost$|127\.)/.test(location.hostname);
 function track(ev,o){try{if(NOSTATS||!CFG||!CFG.dataUrl)return;const b=JSON.stringify(Object.assign({ev,v:VID,mode,pg:PGID},o||{}));if(!(navigator.sendBeacon&&navigator.sendBeacon(CFG.dataUrl,new Blob([b],{type:'text/plain'}))))fetch(CFG.dataUrl,{method:'POST',body:b,mode:'no-cors',keepalive:true})}catch(e){}}
-function curKey(){return mode==='team'?team:mode==='group'?(grp?'Group '+grp:''):(fold!==null?CFG.folders[fold].label:'')}
+function curKey(){return mode==='team'?team:mode==='group'?(grp?GL(grp):''):(fold!==null?CFG.folders[fold].label:'')}
 // Drive links and inline icons (inline SVG, so they never depend on an icon font)
 const VIEW=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const DL=id=>'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download';
@@ -46,7 +49,7 @@ function facts(id,name,cat){if(!id)return '';const d=`data-fid="${esc(id)}" data
 function pidOf(items){const n={};items.forEach(f=>{if(f.p)n[f.p]=(n[f.p]||0)+1});return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||''}
 function tagFor(f){
   if(f.t.length)return f.t.map(t=>`<span class="tag" style="background:var(--g${T2G[t]}1);color:var(--g${T2G[t]}3)">${t}</span>`).join(' ');
-  if(f.g.length)return f.g.map(g=>`<span class="tag" style="background:var(--g${g}1);color:var(--g${g}3)">Group ${g}</span>`).join(' ');
+  if(f.g.length)return f.g.map(g=>`<span class="tag" style="background:var(--g${g}1);color:var(--g${g}3)">${esc(GL(g))}</span>`).join(' ');
   return '<span class="tag gen">All teams</span>';
 }
 function drawPicker(){
@@ -54,16 +57,16 @@ function drawPicker(){
   $('#lGroup').style.display=mode==='team'?'':'none';$('#lGen').style.display=mode==='folder'?'none':'';
   let h='';
   if(mode==='team'){
-    h='<p class="lbl">Choose a team</p><div class="grps">'+Object.entries(CFG.groups).map(([g,ts])=>`<div class="grp"><div class="gt" style="color:var(--g${g}3)">GROUP ${g}</div><div class="chips">${
+    h='<p class="lbl">Choose a team</p><div class="grps">'+Object.entries(CFG.groups).map(([g,ts])=>`<div class="grp"><div class="gt" style="color:var(--g${g}3)">${esc(GL(g).toUpperCase())}</div><div class="chips">${
       ts.slice().sort().map(t=>{const on=t===team;return `<button class="chip${on?' on':''}" data-t="${t}" style="background:var(--g${g}${on?3:1});border-color:var(--g${g}2);color:var(--g${g}3)">${t}<small>${CFG.names[t]||''}</small></button>`}).join('')}</div></div>`).join('')+'</div>';
   }else if(mode==='group'){
-    h='<p class="lbl">Choose a group</p><div class="gchips">'+Object.entries(CFG.groups).map(([g,ts])=>{const on=g===grp;return `<button class="gchip" data-g="${g}" style="background:var(--g${g}${on?3:1});border-color:var(--g${g}2);color:${on?'#fff':`var(--g${g}3)`}"><b>Group ${g}</b><small>${ts.slice().sort().join(' · ')}</small></button>`}).join('')+'</div>';
+    h='<p class="lbl">'+(CFG.glabels?'Choose a race':'Choose a group')+'</p><div class="gchips">'+Object.entries(CFG.groups).map(([g,ts])=>{const on=g===grp;return `<button class="gchip" data-g="${g}" style="background:var(--g${g}${on?3:1});border-color:var(--g${g}2);color:${on?'#fff':`var(--g${g}3)`}"><b>${esc(GL(g))}</b><small>${ts.slice().sort().join(' · ')}</small></button>`}).join('')+'</div>';
   }else{
     h='<p class="lbl">Choose a folder</p><div class="fchips">'+CFG.folders.map((f,i)=>{const n=DATA.files.filter(x=>x.c===f.label).length;return `<button class="fchip${fold===i?' on':''}" data-f="${i}"><b>${esc(f.label)}</b><small>${esc(f.orig)} · ${n} files</small></button>`}).join('')+'</div>';
   }
   $('#pick').innerHTML=(NOGRP()?'<p class="note">Team and group view opens once the line-up for this round is confirmed.</p>':'')+h;
   document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{team=b.dataset.t;go();track('team',{key:team})});
-  document.querySelectorAll('.gchip').forEach(b=>b.onclick=()=>{grp=b.dataset.g;go();track('group',{key:'Group '+grp})});
+  document.querySelectorAll('.gchip').forEach(b=>b.onclick=()=>{grp=b.dataset.g;go();track('group',{key:GL(grp)})});
   document.querySelectorAll('.fchip').forEach(b=>b.onclick=()=>{fold=+b.dataset.f;go();track('folder',{key:CFG.folders[fold].label})});
 }
 function go(){const k=mode==='team'?team:mode==='group'&&grp?'group-'+grp:mode==='folder'&&fold!==null?'folder-'+(fold+1):'';history.replaceState(null,'','#'+(k||mode));try{localStorage.setItem('tf_last_'+PGID,k||mode)}catch(e){}drawPicker();render()}
@@ -90,12 +93,12 @@ function render(){
     const g=T2G[team],incG=$('#optGroup').checked;
     hits=DATA.files.filter(f=>f.t.includes(team)||(incG&&f.g.includes(g)&&!f.t.length)||(incGen&&!f.t.length&&!f.g.length)).filter(qf);
     const own=hits.filter(f=>f.t.includes(team)).length,gr=hits.filter(f=>!f.t.length&&f.g.length).length;
-    head=`<b>${team}</b> · ${esc(CFG.names[team]||'')} · Group ${g} — <b>${hits.length}</b> files <span class="hint">(${own} with ${team} in the name, ${gr} from Group ${g}${incGen?', plus general files':''})</span>`;
+    head=`<b>${team}</b> · ${esc(CFG.names[team]||'')} · ${esc(GL(g))} — <b>${hits.length}</b> files <span class="hint">(${own} with ${team} in the name, ${gr} from ${esc(GL(g))}${incGen?', plus general files':''})</span>`;
   }else if(mode==='group'){
-    if(!grp){$('#out').innerHTML='<div class="empty">Select a group above.</div>';return}
+    if(!grp){$('#out').innerHTML='<div class="empty">Select a '+(CFG.glabels?'race':'group')+' above.</div>';return}
     const ts=CFG.groups[grp];
     hits=DATA.files.filter(f=>f.g.includes(grp)||f.t.some(t=>ts.includes(t))||(incGen&&!f.t.length&&!f.g.length)).filter(qf);
-    head=`<b>Group ${grp}</b> · ${ts.slice().sort().join(', ')} — <b>${hits.length}</b> files`;
+    head=`<b>${esc(GL(grp))}</b> · ${ts.slice().sort().join(', ')} — <b>${hits.length}</b> files`;
   }else{
     if(fold===null){$('#out').innerHTML='<div class="empty">Select a folder above.</div>';return}
     const fo=CFG.folders[fold];hits=DATA.files.filter(f=>f.c===fo.label).filter(qf);
@@ -138,7 +141,7 @@ function drawPortraits(){const el=$('#por'),pid=CFG.portraits;if(!pid){el.innerH
   if(gs.length)body=gs.map(([g,ts])=>`<div class="pg"><div class="gt" style="color:var(--g${g}3)">&#9679; GROUP ${g}</div><div class="prow">${ts.slice().sort().map(t=>tile(t,g)).join('')}</div></div>`).join('');
   else{const ks=Object.keys(pf).sort();body=ks.length?`<div class="prow" style="margin-top:8px">${ks.map(t=>tile(t)).join('')}</div>`:'<div class="empty" style="padding:18px 0">Team folders will appear here once they are added.</div>'}
   el.innerHTML=`<section class="card"><div class="ch" style="background:#f2effa;border-left-color:#b4a7d6"><div><h2>Athlete Portraits</h2><span class="cnt">Photo portraits of athletes${gs.length?', grouped A–D':''}</span></div><a class="pop" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(pid)}">Open folder</a></div><div class="pbody">${body}</div></section>`}
-function withRounds(c,R){const r=R&&R.rounds&&R.rounds[PG.replace(/^(media|teams)-/,'')];if(r){if(r.theme)c.theme=r.theme;c.groups=r.groups||{};if(r.status==='soon'&&r.soon)c.soon=r.soon}c.groups=c.groups||{};c.names=Object.assign({},R&&R.names,c.names);return c}
+function withRounds(c,R){const r=R&&R.rounds&&R.rounds[PG.replace(/^(media|teams)-/,'')];if(r){if(r.theme)c.theme=r.theme;c.groups=r.groups||{};c.glabels=r.groupLabels||null;if(r.status==='soon'&&r.soon)c.soon=r.soon;else if(r.status!=='soon')delete c.soon}c.groups=c.groups||{};c.names=Object.assign({},R&&R.names,c.names);return c}
 let SRC='live';
 fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return r.json()}).then(c=>RND.then(R=>withRounds(c,R))).then(c=>{
   const live=c.dataUrl?fetch(c.dataUrl+'?p='+PG).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{if(!d||!Array.isArray(d.files)||(d.page&&d.page!==PG))throw 'bad';try{localStorage.setItem('tf_cache_'+PGID,JSON.stringify(d))}catch(e){}return d}):Promise.reject('no live url');
@@ -168,3 +171,26 @@ fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return 
   $('#out').addEventListener('click',e=>{const t=!e.target.closest('.acts')&&e.target.closest('.ch.tg');if(!t)return;const sc=t.parentElement,l=sc.dataset.l;sc.classList.toggle('closed');try{localStorage.removeItem('tf_closed_'+PGID)}catch(e){}});
   ['#optGroup','#optGen'].forEach(s=>$(s).onchange=render);$('#q').oninput=render;
 }).catch(e=>{document.body.classList.add('ready');$('#out').innerHTML='<div class="empty">Could not load the file list.</div>';console.error(e)});
+
+// "Stay up to date" box above the footer (added 10 Dec 2026): email + consent -> Apps Script doPost (ev 'subscribe')
+// -> stats sheet tab "Subscribers" (one row per address; rows sent from dev are marked "dev"). Hidden after a sign-up.
+(function(){
+  try{if(localStorage.getItem('sm_sub'))return}catch(e){}
+  const w=document.querySelector('.wrap');if(!w)return;
+  w.insertAdjacentHTML('beforeend',`<section class="subs" id="subs"><form id="subf" novalidate>
+<h2>Stay up to date</h2><p class="sd">Leave your email and we'll let you know when new material is available.</p>
+<div class="sr"><input type="email" id="sube" placeholder="name@company.com" autocomplete="email" aria-label="Email address"><button type="submit">Subscribe</button></div>
+<label class="sc"><input type="checkbox" id="subc"><span>I agree that SSL Gold Cup stores my email address to send me updates about new material. I can unsubscribe at any time.</span></label>
+<p class="se" id="suberr" role="alert"></p></form></section>`);
+  const f=$('#subf'),em=$('#sube'),ok=$('#subc'),er=$('#suberr'),bt=f.querySelector('button');
+  em.oninput=ok.onchange=()=>{er.textContent=''};
+  f.onsubmit=ev=>{ev.preventDefault();const m=em.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){er.textContent='Enter a valid email address.';em.focus();return}
+    if(!ok.checked){er.textContent='Tick the box to agree.';return}
+    if(!CFG||!CFG.dataUrl){er.textContent="Couldn't send right now. Try again in a moment.";return}
+    er.textContent='';bt.disabled=true;bt.textContent='Sending…';
+    fetch(CFG.dataUrl,{method:'POST',mode:'no-cors',body:JSON.stringify({ev:'subscribe',email:m,consent:true,pg:PGID,v:VID,dev:NOSTATS})})
+      .then(()=>{try{localStorage.setItem('sm_sub','1')}catch(e){}$('#subs').innerHTML='<p class="sok">&#10003; Thanks, you\'re on the list.</p>'})
+      .catch(()=>{bt.disabled=false;bt.textContent='Subscribe';er.textContent="Couldn't send right now. Try again in a moment."});
+  };
+})();
