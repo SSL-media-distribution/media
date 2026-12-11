@@ -27,7 +27,7 @@ const RND=fetch('/teams/rounds.json?'+Date.now()).then(r=>{if(!r.ok)throw r.stat
 let ROUNDS=[];
 function drawNav(){const cur=PG.replace(/^media-/,'');$('#nav').innerHTML=ROUNDS.map(([k,l,soon])=>`<a href="../${k}/" class="${k===cur?'on':soon?'soon':''}">${l}${soon&&k!==cur?' · soon':''}</a>`).join('')}
 RND.then(R=>{if(R&&R.rounds){ROUNDS=Object.entries(R.rounds).map(([k,x])=>[k,x.label,x.status==='soon']);drawNav()}});
-const ROUND_ONLY=['Anthems','Athlete Portraits'],PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length,GL=g=>(CFG&&CFG.glabels&&CFG.glabels[g])||'Group '+g;
+const PGID=PG,NOGRP=()=>!Object.keys(CFG.groups||{}).length,GL=g=>(CFG&&CFG.glabels&&CFG.glabels[g])||'Group '+g;
 
 const VID=(()=>{try{let v=localStorage.getItem('tf_vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tf_vid',v)}return v}catch(e){return 'anon'}})();
 // No stats from dev.sailors.media or a local dev server (they would mix with real clicks in the stats sheet).
@@ -141,7 +141,7 @@ function drawPortraits(){const el=$('#por'),pid=CFG.portraits;if(!pid){el.innerH
   if(gs.length)body=gs.map(([g,ts])=>`<div class="pg"><div class="gt" style="color:var(--g${g}3)">&#9679; GROUP ${g}</div><div class="prow">${ts.slice().sort().map(t=>tile(t,g)).join('')}</div></div>`).join('');
   else{const ks=Object.keys(pf).sort();body=ks.length?`<div class="prow" style="margin-top:8px">${ks.map(t=>tile(t)).join('')}</div>`:'<div class="empty" style="padding:18px 0">Team folders will appear here once they are added.</div>'}
   el.innerHTML=`<section class="card"><div class="ch" style="background:#f2effa;border-left-color:#b4a7d6"><div><h2>Athlete Portraits</h2><span class="cnt">Photo portraits of athletes${gs.length?', grouped A–D':''}</span></div><a class="pop" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(pid)}">Open folder</a></div><div class="pbody">${body}</div></section>`}
-function withRounds(c,R){const r=R&&R.rounds&&R.rounds[PG.replace(/^(media|teams)-/,'')];if(r){if(r.theme)c.theme=r.theme;c.groups=r.groups||{};c.glabels=r.groupLabels||null;if(r.status==='soon'&&r.soon)c.soon=r.soon;else if(r.status!=='soon')delete c.soon}c.groups=c.groups||{};c.names=Object.assign({},R&&R.names,c.names);return c}
+function withRounds(c,R){const r=R&&R.rounds&&R.rounds[PG.replace(/^(media|teams)-/,'')];if(r){if(r.theme)c.theme=r.theme;c.groups=r.groups||{};c.glabels=r.groupLabels||null;c.fileRules=r.fileRules||null;if(r.status==='soon'&&r.soon)c.soon=r.soon;else if(r.status!=='soon')delete c.soon}c.groups=c.groups||{};c.names=Object.assign({},R&&R.names,c.names);return c}
 let SRC='live';
 fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return r.json()}).then(c=>RND.then(R=>withRounds(c,R))).then(c=>{
   const live=c.dataUrl?fetch(c.dataUrl+'?p='+PG).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{if(!d||!Array.isArray(d.files)||(d.page&&d.page!==PG))throw 'bad';try{localStorage.setItem('tf_cache_'+PGID,JSON.stringify(d))}catch(e){}return d}):Promise.reject('no live url');
@@ -149,8 +149,7 @@ fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return 
 }).then(([c,d])=>{
   if(!Object.keys(c.groups||{}).length){c.soon=c.soon||'Line-ups for this round will be published soon';folderFallback(c);return} // no teams yet: only the date notice
   if(!d){folderFallback(c);return}
-  {const RT=new Set(Object.values(c.groups).flat());d.files=d.files.filter(f=>!ROUND_ONLY.includes(f.c)||(f.t||[]).some(t=>RT.has(t)))} // anthems and portraits: only teams of this round
-  {const V=f=>{const m=/_v0*(\d+)(?![\d])/i.exec(f.n);return m?+m[1]:0},best={};d.files.forEach(f=>{if(f.c!=='Anthems')return;const k=f.t.find(t=>c.groups&&Object.values(c.groups).flat().includes(t));const o=best[k];if(!o||V(f)>V(o)||(V(f)===V(o)&&(f.d||'')>(o.d||'')))best[k]=f});const keep=new Set(Object.values(best));d.files=d.files.filter(f=>f.c!=='Anthems'||keep.has(f))} // anthems: one per team, highest _vN (then newest)
+  if(window.FileRules)d.files=FileRules.apply(d.files,{groups:c.groups,fileRules:c.fileRules}); // shared rules: /teams/filerules.js
   CFG=c;DATA=d;$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';
   if(c.sub)$('#subt').textContent=c.sub;
   if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));
