@@ -150,6 +150,7 @@ fetch('../pages/'+PG+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 'page';return 
   if(!Object.keys(c.groups||{}).length){c.soon=c.soon||'Line-ups for this round will be published soon';folderFallback(c);return} // no teams yet: only the date notice
   if(!d){folderFallback(c);return}
   {const RT=new Set(Object.values(c.groups).flat());d.files=d.files.filter(f=>!ROUND_ONLY.includes(f.c)||(f.t||[]).some(t=>RT.has(t)))} // anthems and portraits: only teams of this round
+  {const V=f=>{const m=/_v0*(\d+)(?![\d])/i.exec(f.n);return m?+m[1]:0},best={};d.files.forEach(f=>{if(f.c!=='Anthems')return;const k=f.t.find(t=>c.groups&&Object.values(c.groups).flat().includes(t));const o=best[k];if(!o||V(f)>V(o)||(V(f)===V(o)&&(f.d||'')>(o.d||'')))best[k]=f});const keep=new Set(Object.values(best));d.files=d.files.filter(f=>f.c!=='Anthems'||keep.has(f))} // anthems: one per team, highest _vN (then newest)
   CFG=c;DATA=d;$('#title').textContent=c.title;document.title=c.title+' · SSL Gold Cup';
   if(c.sub)$('#subt').textContent=c.sub;
   if(c.theme)Object.entries(c.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));
