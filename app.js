@@ -24,6 +24,11 @@ fetch('/teams/changelog.json?'+Date.now()).then(r=>{if(!r.ok)throw r.status;retu
 let mode='team',grp=null,fold=null;
 const PG=window.PAGE;
 const RND=fetch('/teams/rounds.json?'+Date.now()).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{try{localStorage.setItem('tf_rounds',JSON.stringify(d))}catch(e){}return d}).catch(()=>{try{return JSON.parse(localStorage.getItem('tf_rounds'))}catch(e){return null}});
+// Old links: a finished round opened from outside the site (mail, chat, bookmark) goes to the current round, keeping #selection.
+// Opened from a sailors.media page (round menu, admin) it stays, so the archive is still reachable.
+RND.then(R=>{try{const me=PG.replace(/^(media|teams)-/,''),cur=R&&R.current,r=R&&R.rounds&&R.rounds[me];let ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+  const inSite=ref===location.hostname||/(^|\.)sailors\.media$/.test(ref);
+  if(r&&r.status==='done'&&cur&&cur!==me&&R.rounds[cur]&&!inSite)location.replace('../'+cur+'/'+location.hash)}catch(e){}});
 let ROUNDS=[];
 function drawNav(){const cur=PG.replace(/^media-/,'');$('#nav').innerHTML=ROUNDS.map(([k,l,soon])=>`<a href="../${k}/" class="${k===cur?'on':soon?'soon':''}">${l}${soon&&k!==cur?' · soon':''}</a>`).join('')}
 RND.then(R=>{if(R&&R.rounds){ROUNDS=Object.entries(R.rounds).map(([k,x])=>[k,x.label,x.status==='soon']);drawNav()}});
@@ -62,7 +67,7 @@ function drawPicker(){
   }else if(mode==='group'){
     h='<p class="lbl">'+(CFG.glabels?'Choose a race':'Choose a group')+'</p><div class="gchips">'+Object.entries(CFG.groups).map(([g,ts])=>{const on=g===grp;return `<button class="gchip" data-g="${g}" style="background:var(--g${g}${on?3:1});border-color:var(--g${g}2);color:${on?'#fff':`var(--g${g}3)`}"><b>${esc(GL(g))}</b><small>${ts.slice().sort().join(' · ')}</small></button>`}).join('')+'</div>';
   }else{
-    h='<p class="lbl">Choose a folder</p><div class="fchips">'+CFG.folders.map((f,i)=>{const n=DATA.files.filter(x=>x.c===f.label).length;return `<button class="fchip${fold===i?' on':''}" data-f="${i}"><b>${esc(f.label)}</b><small>${esc(f.orig)} · ${n} files</small></button>`}).join('')+'</div>';
+    h='<p class="lbl">Choose a folder</p><div class="fchips">'+CFG.folders.map((f,i)=>{const n=DATA.files.filter(x=>x.c===f.label).length;if(!n&&fold!==i)return '';return `<button class="fchip${fold===i?' on':''}" data-f="${i}"><b>${esc(f.label)}</b><small>${esc(f.orig)} · ${n} files</small></button>`}).join('')+'</div>';
   }
   $('#pick').innerHTML=(NOGRP()?'<p class="note">Team and group view opens once the line-up for this round is confirmed.</p>':'')+h;
   document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{team=b.dataset.t;go();track('team',{key:team})});
